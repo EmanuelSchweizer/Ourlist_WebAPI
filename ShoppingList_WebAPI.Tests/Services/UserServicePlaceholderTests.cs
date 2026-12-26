@@ -21,7 +21,7 @@ public class UserServicePlaceholderTests : IAsyncLifetime
     {
         _scenario = await _context.SeedSharedListAsync();
         _placeholder = await _context.AddDeletedUserPlaceholderAsync();
-        _service = new UserService(_context, TestConfiguration.Jwt, new SystemUserProvider(_context));
+        _service = TestServices.CreateUserService(_context, TestConfiguration.Jwt, new SystemUserProvider(_context));
     }
 
     public Task DisposeAsync() => Task.CompletedTask;
