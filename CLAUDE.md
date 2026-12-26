@@ -30,6 +30,38 @@ dotnet ef migrations add <Name> --project ShoppingList_WebAPI
 - The app listens on `PORT` (default 8080). Migrations and `SeedData` run on
   every startup.
 
+## Workflow
+
+For every feature, in this order:
+
+1. **Tests first.** Write the tests for the new behavior, run them and see them
+   fail for the expected reason. Only then write the feature.
+2. **Implement** just enough to make the tests pass, following the clean code
+   principles below.
+3. **Validation loop** after every implementation: build and run the tests, fix
+   what fails, and repeat until both succeed. Never weaken, skip or delete a
+   test just to make it pass.
+4. **Review** once at the end of the feature, then give the user suggestions for
+   improvement.
+
+```bash
+dotnet build ShoppingList_WebAPI.sln && dotnet test ShoppingList_WebAPI.Tests
+```
+
+The review covers **only the code of the feature just built** (its diff and new
+files). Never scan the whole project. Present the suggestions to the user and
+let them decide; don't apply them unasked.
+
+## Clean code
+
+- Meaningful names that say what something does.
+- Small methods and classes with a single responsibility.
+- No duplication; extract shared logic.
+- Keep it simple: no abstractions or features nobody asked for.
+- Depend on interfaces and inject dependencies.
+- Prefer guard clauses to deep nesting.
+- No dead or commented-out code. Comments explain why, not what.
+
 ## Layout (`ShoppingList_WebAPI/`)
 
 | Folder | Content |
