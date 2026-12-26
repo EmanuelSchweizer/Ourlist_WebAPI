@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using ShoppingList_WebAPI.Data;
 using ShoppingList_WebAPI.Models;
 
@@ -24,6 +25,19 @@ public static class TestData
         await context.SaveAndForgetAsync();
 
         return new SharedListScenario(owner, guest, stranger, list);
+    }
+
+    // Requires the "user" role, for example from SeedSharedListAsync.
+    public static async Task<User> AddDeletedUserPlaceholderAsync(this AppDbContext context)
+    {
+        var role = await context.Roles.SingleAsync(x => x.Name == "user");
+        var placeholder = CreateUser("Deleted", role);
+        placeholder.Email = SeedData.DeletedUserEmail;
+        placeholder.Password = "!";
+        context.Users.Add(placeholder);
+        await context.SaveAndForgetAsync();
+
+        return placeholder;
     }
 
     public static async Task<ShoppingList> AddListAsync(this AppDbContext context, User owner, string name)

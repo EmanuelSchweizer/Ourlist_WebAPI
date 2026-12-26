@@ -1,6 +1,5 @@
 using System.IdentityModel.Tokens.Jwt;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
 using ShoppingList_WebAPI.Data;
 using ShoppingList_WebAPI.DTOs.UserDTOs;
 using ShoppingList_WebAPI.Models;
@@ -11,15 +10,6 @@ namespace ShoppingList_WebAPI.Tests.Services;
 
 public class UserServiceTests
 {
-    private static readonly IConfiguration _configuration = new ConfigurationBuilder()
-        .AddInMemoryCollection(new Dictionary<string, string?>
-        {
-            ["Jwt:Secret"] = "ein-langer-geheimer-testschluessel-mit-mindestens-32-zeichen",
-            ["Jwt:Issuer"] = "test",
-            ["Jwt:Audience"] = "test"
-        })
-        .Build();
-
     private readonly AppDbContext _context = TestDbContextFactory.Create();
 
     private async Task<(SignUpUserRequest req, UserService service)> ArrangeSignUpAsync()
@@ -39,7 +29,7 @@ public class UserServiceTests
         _context.Roles.Add(userRole);
         await _context.SaveChangesAsync();
 
-        var service = new UserService(_context, _configuration, null!);
+        var service = new UserService(_context, TestConfiguration.Jwt, null!);
 
         return (req, service);
     }
