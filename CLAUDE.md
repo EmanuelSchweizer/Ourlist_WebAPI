@@ -111,6 +111,8 @@ let them decide; don't apply them unasked.
   lists. Only demo users have `DemoSessionId` and `DemoExpiresAt`; cleanup must
   never touch users without them. They are deleted on logout or by
   `DemoCleanupService` after 2 hours, and can only share within their session.
+- The app server makes the API calls, so anonymous limits by IP are shared by
+  all users. `/User/refresh` therefore has its own shared, generous limit.
 - Access tokens live 15 minutes, refresh tokens 30 days. Refresh tokens are
   stored hashed and rotated; reusing a revoked one revokes all of the user's
   tokens.
