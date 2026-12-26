@@ -29,7 +29,7 @@ public class UserServiceTests
         _context.Roles.Add(userRole);
         await _context.SaveChangesAsync();
 
-        var service = new UserService(_context, TestConfiguration.Jwt, null!);
+        var service = TestServices.CreateUserService(_context, TestConfiguration.Jwt, null!);
 
         return (req, service);
     }
@@ -56,7 +56,7 @@ public class UserServiceTests
         _context.Users.Add(user);
         await _context.SaveChangesAsync();
 
-        var service = new UserService(_context, null!, null!);
+        var service = TestServices.CreateUserService(_context, null!, null!);
 
         // Act + Assert
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
@@ -76,7 +76,7 @@ public class UserServiceTests
             Password = "Validpassword123."
         };
 
-        var service = new UserService(_context, null!, null!);
+        var service = TestServices.CreateUserService(_context, null!, null!);
 
         //Act + Assert
         var ex = await Assert.ThrowsAsync<KeyNotFoundException>(() =>
