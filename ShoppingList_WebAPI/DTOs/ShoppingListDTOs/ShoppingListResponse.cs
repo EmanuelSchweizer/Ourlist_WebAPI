@@ -12,5 +12,6 @@ public class ShoppingListResponse
     public int OwnerId { get; set; }
     public string OwnerName { get; set; }
     public string OwnerEmail { get; set; }
+    public IReadOnlyList<UserSummary> Participants { get; set; } = [];
     public IReadOnlyList<ListItemResponse> Items { get; set; }
 }
