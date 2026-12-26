@@ -59,7 +59,8 @@ public class UserService(AppDbContext context, IConfiguration config, ISystemUse
             .Include(x => x.Role)
             .FirstOrDefaultAsync(x => x.Email == req.Email, ct);
 
-        if (user == null || !BCrypt.Net.BCrypt.Verify(req.Password, user.Password))
+        // The placeholder has no valid hash, so it must be rejected before Verify.
+        if (user == null || IsPlaceholderEmail(user.Email) || !BCrypt.Net.BCrypt.Verify(req.Password, user.Password))
             throw new UnauthorizedAccessException("Invalid credentials");
         
         var token = GenerateJwtToken(user, user.Role);
@@ -82,6 +83,9 @@ public class UserService(AppDbContext context, IConfiguration config, ISystemUse
     
     public async Task<SignInUserResponse> ResolveOrCreateUserAsync(ResolveUserRequest req, CancellationToken ct)
     {
+        if (IsPlaceholderEmail(req.Email))
+            throw new UnauthorizedAccessException("Invalid credentials");
+
         var user = await context.Users.Include(x => x.Role).FirstOrDefaultAsync(x => x.Email == req.Email, ct);
 
         if (user == null)
@@ -124,6 +128,8 @@ public class UserService(AppDbContext context, IConfiguration config, ISystemUse
 
     public async Task<UserResponse> UpdateUserAsync(int adminUserId, int userId, UpdateUserRequest req, CancellationToken ct)
     {
+        EnsureNotPlaceholder(userId);
+
         var user = await context.Users.Include(x => x.Role).FirstOrDefaultAsync(x => x.Id == userId, ct);
     
         if (user == null)
@@ -159,6 +165,8 @@ public class UserService(AppDbContext context, IConfiguration config, ISystemUse
 
     public async Task UpdatePasswordAsync(int userId, UpdateUserPasswordRequest req, CancellationToken ct)
     {
+        EnsureNotPlaceholder(userId);
+
         var user = await context.Users.FirstOrDefaultAsync(x => x.Id == userId, ct);
         if (user == null)
             throw new KeyNotFoundException("User not found");
@@ -272,6 +280,14 @@ public class UserService(AppDbContext context, IConfiguration config, ISystemUse
 
     //HELPERS
     
+    private static bool IsPlaceholderEmail(string email) => email == SeedData.DeletedUserEmail;
+
+    private void EnsureNotPlaceholder(int userId)
+    {
+        if (userId == systemUserProvider.DeletedUserId)
+            throw new InvalidOperationException("Cannot change the system placeholder user");
+    }
+
     private string GenerateJwtToken(User user, Role role)
     {
         var tokenHandler = new JwtSecurityTokenHandler();
