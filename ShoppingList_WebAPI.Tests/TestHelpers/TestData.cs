@@ -41,6 +41,17 @@ public static class TestData
     }
 
     // Requires the "user" role, for example from SeedSharedListAsync.
+    public static async Task<User> AddUserAsync(this AppDbContext context, string name)
+    {
+        var role = await context.Roles.SingleAsync(x => x.Name == "user");
+        var user = CreateUser(name, role);
+        context.Users.Add(user);
+        await context.SaveAndForgetAsync();
+
+        return user;
+    }
+
+    // Requires the "user" role, for example from SeedSharedListAsync.
     public static async Task<User> AddDemoUserAsync(this AppDbContext context, string name, Guid sessionId,
         DateTime? expiresAt = null)
     {

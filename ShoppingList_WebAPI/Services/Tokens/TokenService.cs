@@ -82,9 +82,5 @@ public class TokenService(AppDbContext context, IConfiguration config) : ITokenS
     private static DateTime CapToDemoLifetime(User user, DateTime expiry) =>
         user.DemoExpiresAt < expiry ? user.DemoExpiresAt.Value : expiry;
 
-    public string HashRefreshToken(string refreshToken)
-    {
-        var hash = SHA256.HashData(Encoding.UTF8.GetBytes(refreshToken));
-        return Convert.ToBase64String(hash);
-    }
+    public string HashRefreshToken(string refreshToken) => SecureToken.Hash(refreshToken);
 }

@@ -100,6 +100,9 @@ let them decide; don't apply them unasked.
   user ID with `User.GetUserId()`, never from the request.
 - List items: owner **or** shared user. Renaming and sharing a list: owner only.
   Deleting a list as a shared user only removes that user's share.
+- Lists are joined with an invite link (`POST /SharedList/{listId}/invite`,
+  `POST /SharedList/join`): one link per list, usable by several people for 7
+  days, stored hashed. Removing a participant disables it.
 - Answer "no access" with `KeyNotFoundException`, so the response does not
   reveal that the list exists.
 - Roles are `user`, `admin` and `demoAdmin`. `demoAdmin` is read-only and gets
