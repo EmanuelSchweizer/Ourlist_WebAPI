@@ -14,6 +14,8 @@ The frontend is a separate Next.js app:
 - JWT authentication with refresh token rotation
 - Roles: user, admin and a read-only demo admin
 - Shared lists with per-user access control
+- Account deletion with `DELETE /User/me`: removes the user's own lists, items in
+  other lists stay under a placeholder user (not available to admin accounts)
 - Rate limiting and API key protection
 - Global exception handling
 

@@ -178,36 +178,26 @@ public class UserService(AppDbContext context, IConfiguration config, ISystemUse
     }
 
     public async Task DeleteUserAsync(int adminUserId, int userId, CancellationToken ct)
-         {
-             if (userId == adminUserId)
-                 throw new InvalidOperationException("Admin user can't delete his own user");
-     
-             if (userId == systemUserProvider.DeletedUserId)
-                 throw new InvalidOperationException("Cannot delete the system placeholder user");
-     
-             var user = await context.Users.FirstOrDefaultAsync(x => x.Id == userId, ct);
-             if (user == null)
-                 throw new KeyNotFoundException("User not found");
-     
-             //listItems of foreign lists set createdByUserId to detetedUserId placeholder
-             var createdItems = await context.ListItems
-                 .Where(i => i.CreatedByUserId == userId && i.ShoppingList.OwnerId != userId)
-                 .ToListAsync(ct);
-     
-             foreach (var item in createdItems)
-                 item.CreatedByUserId = systemUserProvider.DeletedUserId;
-     
-             var boughtItems = await context.ListItems
-                 .Where(i => i.BoughtByUserId == userId && i.ShoppingList.OwnerId != userId)
-                 .ToListAsync(ct);
-     
-             foreach (var item in boughtItems)
-                 item.BoughtByUserId = systemUserProvider.DeletedUserId;
-     
-             await RevokeAllRefreshTokensAsync(userId, ct);
-             context.Users.Remove(user);
-             await context.SaveChangesAsync(ct);
-         }
+    {
+        if (userId == adminUserId)
+            throw new InvalidOperationException("Admin user can't delete his own user");
+
+        EnsureNotPlaceholderDeletion(userId);
+
+        var user = await FindUserWithOwnDataAsync(userId, ct);
+        await RemoveUserAsync(user, ct);
+    }
+
+    public async Task DeleteOwnAccountAsync(int userId, CancellationToken ct)
+    {
+        EnsureNotPlaceholderDeletion(userId);
+
+        var user = await FindUserWithOwnDataAsync(userId, ct);
+        if (user.Role.Name is "admin" or "demoAdmin")
+            throw new InvalidOperationException("Admin accounts can't be deleted");
+
+        await RemoveUserAsync(user, ct);
+    }
 
     public async Task<RefreshTokenResponse> RefreshTokenAsync(RefreshTokenRequest req, CancellationToken ct)
     {
@@ -286,6 +276,53 @@ public class UserService(AppDbContext context, IConfiguration config, ISystemUse
     {
         if (userId == systemUserProvider.DeletedUserId)
             throw new InvalidOperationException("Cannot change the system placeholder user");
+    }
+
+    private void EnsureNotPlaceholderDeletion(int userId)
+    {
+        if (userId == systemUserProvider.DeletedUserId)
+            throw new InvalidOperationException("Cannot delete the system placeholder user");
+    }
+
+    // Loads everything that is deleted together with the user.
+    private async Task<User> FindUserWithOwnDataAsync(int userId, CancellationToken ct)
+    {
+        var user = await context.Users
+            .Include(x => x.Role)
+            .Include(x => x.OwnedLists).ThenInclude(x => x.Items)
+            .Include(x => x.OwnedLists).ThenInclude(x => x.SharedWith)
+            .Include(x => x.SharedLists)
+            .Include(x => x.RefreshTokens)
+            .FirstOrDefaultAsync(x => x.Id == userId, ct);
+
+        return user ?? throw new KeyNotFoundException("User not found");
+    }
+
+    private async Task RemoveUserAsync(User user, CancellationToken ct)
+    {
+        await AssignForeignItemsToPlaceholderAsync(user.Id, ct);
+
+        // The database restricts deleting a user who still has items, so they have to go first.
+        context.ListItems.RemoveRange(user.OwnedLists.SelectMany(list => list.Items));
+        context.Users.Remove(user);
+        await context.SaveChangesAsync(ct);
+    }
+
+    // Items in lists of other users stay there and belong to the placeholder afterwards.
+    private async Task AssignForeignItemsToPlaceholderAsync(int userId, CancellationToken ct)
+    {
+        var items = await context.ListItems
+            .Where(i => i.ShoppingList.OwnerId != userId &&
+                        (i.CreatedByUserId == userId || i.BoughtByUserId == userId))
+            .ToListAsync(ct);
+
+        foreach (var item in items)
+        {
+            if (item.CreatedByUserId == userId)
+                item.CreatedByUserId = systemUserProvider.DeletedUserId;
+            if (item.BoughtByUserId == userId)
+                item.BoughtByUserId = systemUserProvider.DeletedUserId;
+        }
     }
 
     private string GenerateJwtToken(User user, Role role)

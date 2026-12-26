@@ -51,6 +51,14 @@ public class UserController(IUserService service) : ControllerBase
         return NoContent();
     }
 
+    [HttpDelete("me")]
+    [Authorize]
+    public async Task<ActionResult> DeleteOwnAccount(CancellationToken ct = default)
+    {
+        await service.DeleteOwnAccountAsync(User.GetUserId(), ct);
+        return NoContent();
+    }
+
     [HttpDelete("{id}")]
     [Authorize(Policy = "RequireAdmin")]
     public async Task<ActionResult> DeleteUser(int id, CancellationToken ct = default)
