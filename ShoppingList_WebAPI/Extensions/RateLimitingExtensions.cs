@@ -37,6 +37,16 @@ public static class RateLimitingExtensions
                     });
             });
 
+            // One bucket for everybody: all demo requests arrive from the app server's address.
+            options.AddPolicy("demo", _ =>
+                RateLimitPartition.GetFixedWindowLimiter(
+                    partitionKey: "demo",
+                    factory: _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = 30,
+                        Window = TimeSpan.FromHours(1)
+                    }));
+
             options.AddPolicy("strict", context =>
                 RateLimitPartition.GetFixedWindowLimiter(
                     partitionKey: context.Connection.RemoteIpAddress?.ToString() ?? "anonymous",
