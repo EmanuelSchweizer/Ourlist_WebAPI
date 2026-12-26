@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using ShoppingList_WebAPI.Data;
 using ShoppingList_WebAPI.DTOs.SharedListDTOs;
+using ShoppingList_WebAPI.Models;
 using ShoppingList_WebAPI.Services.SharedLists;
 using ShoppingList_WebAPI.Tests.TestHelpers;
 
@@ -124,6 +125,60 @@ public class SharedListServiceTests
             _service.UnShareListAsync(userId, scenario.List.Id, scenario.Guest.Id, CancellationToken.None));
 
         Assert.Single(_context.SharedLists);
+    }
+
+    [Fact]
+    public async Task ShareListAsync_WhenDemoUserSharesWithOwnBuddy_AddsShare()
+    {
+        var (demoUser, list) = await SeedDemoListAsync();
+        var buddy = await _context.AddDemoUserAsync("Buddy", demoUser.DemoSessionId!.Value);
+
+        await ShareAsync(demoUser.Id, list.Id, buddy.Email);
+
+        Assert.True(await _context.SharedLists.AnyAsync(x => x.ListId == list.Id && x.UserId == buddy.Id));
+    }
+
+    [Fact]
+    public async Task ShareListAsync_WhenDemoUserSharesWithRealUser_ThrowsAsUnknownEmail()
+    {
+        var (demoUser, list) = await SeedDemoListAsync();
+
+        await AssertEmailNotFoundAsync(demoUser.Id, list.Id, "stranger@example.com");
+    }
+
+    [Fact]
+    public async Task ShareListAsync_WhenDemoUserSharesWithOtherDemo_ThrowsAsUnknownEmail()
+    {
+        var (demoUser, list) = await SeedDemoListAsync();
+        var otherDemo = await _context.AddDemoUserAsync("Other", Guid.NewGuid());
+
+        await AssertEmailNotFoundAsync(demoUser.Id, list.Id, otherDemo.Email);
+    }
+
+    [Fact]
+    public async Task ShareListAsync_WhenRealUserSharesWithDemoUser_ThrowsAsUnknownEmail()
+    {
+        var scenario = await _context.SeedSharedListAsync();
+        var demoUser = await _context.AddDemoUserAsync("Demo", Guid.NewGuid());
+
+        await AssertEmailNotFoundAsync(scenario.Owner.Id, scenario.List.Id, demoUser.Email);
+    }
+
+    private async Task<(User DemoUser, ShoppingList List)> SeedDemoListAsync()
+    {
+        await _context.SeedSharedListAsync();
+        var demoUser = await _context.AddDemoUserAsync("Demo", Guid.NewGuid());
+        var list = await _context.AddListAsync(demoUser, "Demo list");
+
+        return (demoUser, list);
+    }
+
+    private async Task AssertEmailNotFoundAsync(int ownerId, int listId, string email)
+    {
+        var ex = await Assert.ThrowsAsync<KeyNotFoundException>(() => ShareAsync(ownerId, listId, email));
+
+        Assert.Equal("Email not found", ex.Message);
+        Assert.False(await _context.SharedLists.AnyAsync(x => x.ListId == listId && x.User.Email == email));
     }
 
     private Task ShareAsync(int ownerId, int listId, string email) =>
