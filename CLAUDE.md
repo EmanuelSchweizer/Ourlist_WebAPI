@@ -22,8 +22,6 @@ dotnet test ShoppingList_WebAPI.Tests
 dotnet ef migrations add <Name> --project ShoppingList_WebAPI
 ```
 
-- The test project is **not** part of `ShoppingList_WebAPI.sln`, so
-  `dotnet test` on the solution runs no tests. Always pass the test project.
 - Running the app needs PostgreSQL, plus `ConnectionStrings:DefaultConnection`,
   `ApiKey` and `Jwt:Secret|Issuer|Audience` in `appsettings.Development.json`
   (gitignored) or environment variables. Never commit secrets.
@@ -130,7 +128,8 @@ and payloads are a contract with the frontend.
 ## Tests
 
 xUnit with the EF InMemory provider; use `TestDbContextFactory.Create()` for a
-fresh database per test. There is no mocking library. Test names start with the
+fresh database per test. There is no mocking library; `TestHelpers/` has
+`TestData` for users, lists and items and `FakeHubContext` for SignalR. Test names start with the
 method, usually `Method_WhenCondition_ExpectedResult`.
 InMemory does not enforce unique indexes, foreign keys or delete behavior.
 
