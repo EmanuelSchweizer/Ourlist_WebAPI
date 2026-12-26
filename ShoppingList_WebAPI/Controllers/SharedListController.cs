@@ -29,6 +29,20 @@ public class SharedListController(ISharedListService service) : ControllerBase
         return NoContent();
     }
 
+    [HttpPost("{listId}/invite")]
+    public async Task<ActionResult<InviteLinkResponse>> CreateInvite(int listId, CancellationToken ct = default)
+    {
+        var response = await service.CreateInviteAsync(User.GetUserId(), listId, ct);
+        return Ok(response);
+    }
+
+    [HttpPost("join")]
+    public async Task<ActionResult<JoinListResponse>> Join(JoinListRequest req, CancellationToken ct = default)
+    {
+        var response = await service.JoinAsync(User.GetUserId(), req.Token, ct);
+        return Ok(response);
+    }
+
     [HttpDelete("{listId}/{sharedUserId}")]
     public async Task<ActionResult> UnShareList(int listId, int sharedUserId, CancellationToken ct = default)
     {
