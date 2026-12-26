@@ -26,6 +26,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             .HasIndex(sl => new { sl.ListId, sl.UserId })
             .IsUnique();
         
+        modelBuilder.Entity<ShoppingList>()
+            .HasIndex(l => l.InviteTokenHash)
+            .IsUnique();
+
         // Foreign Key Constraints
         modelBuilder.Entity<ShoppingList>()
             .HasOne(l => l.Owner)
