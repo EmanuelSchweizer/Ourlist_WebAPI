@@ -13,6 +13,7 @@ The frontend is a separate Next.js app:
 - Live updates for list items with SignalR (see below)
 - JWT authentication with refresh token rotation
 - Roles: user, admin and a read-only demo admin
+- Share a list with an invite link that is valid for 7 days
 - Temporary demo accounts with sample data (`POST /User/demo`), deleted on logout or after 2 hours
 - Shared lists with per-user access control
 - Account deletion with `DELETE /User/me`: removes the user's own lists, items in
