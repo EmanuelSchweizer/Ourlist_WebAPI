@@ -8,6 +8,8 @@ public static class SeedData
 {
     public const string DeletedUserEmail = "deleted@system.internal";
 
+    private const string DeletedUserName = "Deleted user";
+
     public static void Initialize(AppDbContext context)
     {
         // Seed Roles
@@ -34,11 +36,19 @@ public static class SeedData
                 {
                     Email = DeletedUserEmail,
                     Password = "!",
-                    Name = "Gelöschter Nutzer",
+                    Name = DeletedUserName,
                     RoleId = userRole.Id
                 });
                 context.SaveChanges();
             }
+        }
+
+        // Databases seeded earlier still carry the old name.
+        var placeholder = context.Users.FirstOrDefault(u => u.Email == DeletedUserEmail);
+        if (placeholder != null && placeholder.Name != DeletedUserName)
+        {
+            placeholder.Name = DeletedUserName;
+            context.SaveChanges();
         }
 
         // Seed Users

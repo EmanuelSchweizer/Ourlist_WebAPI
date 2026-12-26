@@ -6,7 +6,7 @@ others, and see changes in real time.
 Built with ASP.NET Core (.NET 10), PostgreSQL and Entity Framework Core.
 
 The frontend is a separate Next.js app:
-[shopping_list_app](https://github.com/EmanuelSchweizer/shopping_list_app).
+[Ourlist](https://github.com/EmanuelSchweizer/Ourlist).
 
 ## Features
 
@@ -30,7 +30,7 @@ The frontend is a separate Next.js app:
 | Auth | JWT (HS256), hashed refresh tokens |
 | Live updates | SignalR |
 | Docs | OpenAPI / Scalar |
-| Hosting | Railway (Docker) |
+| Hosting | AWS ECS (Docker image in ECR) |
 
 ## Running locally
 
@@ -52,6 +52,15 @@ and so on.
 
 API docs are available at `/scalar/v1` in development.
 
+Run the tests with:
+
+```bash
+dotnet test ShoppingList_WebAPI.Tests
+```
+
+A push to `main` runs the tests, builds the Docker image and redeploys the ECS
+service.
+
 ## Live updates
 
 When someone adds, renames, checks off or removes an item, everyone who has that
@@ -71,5 +80,7 @@ Only list items are live. Renaming or sharing a list itself still needs a reload
 on the other side.
 
 ## Database model
+
+The diagram does not show the columns for demo accounts and invite links yet.
 
 <img src="ShoppingList_WebAPI/Docs/ShoppingList.drawio.png" alt="ShoppingListDB ERM"/>
