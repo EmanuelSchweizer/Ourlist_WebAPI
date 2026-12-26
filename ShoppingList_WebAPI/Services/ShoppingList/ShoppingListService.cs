@@ -21,6 +21,12 @@ public class ShoppingListService(AppDbContext context) : IShoppingListService
                 OwnerId = x.OwnerId,
                 OwnerName =  x.Owner.Name,
                 OwnerEmail = x.Owner.Email,
+                Participants = ToParticipants(
+                    new UserSummary { Id = x.Owner.Id, Name = x.Owner.Name },
+                    x.SharedWith
+                        .OrderBy(s => s.Id)
+                        .Select(s => new UserSummary { Id = s.User.Id, Name = s.User.Name })
+                        .ToList()),
                 Items = x.Items.Select(i => new ListItemResponse
                 {
                     Id = i.Id,
@@ -67,6 +73,7 @@ public class ShoppingListService(AppDbContext context) : IShoppingListService
             OwnerId = newList.OwnerId,
             OwnerName = owner.Name,
             OwnerEmail = owner.Email,
+            Participants = ToParticipants(new UserSummary { Id = owner.Id, Name = owner.Name }, []),
             Items = new List<ListItemResponse>()
         };
     }
@@ -75,6 +82,8 @@ public class ShoppingListService(AppDbContext context) : IShoppingListService
     {
         var list = await context.ShoppingLists
             .Include(x => x.Owner)
+            .Include(x => x.SharedWith)
+            .ThenInclude(s => s.User)
             .FirstOrDefaultAsync(x => x.Id == listId && x.OwnerId == userId, ct);
         
         if (list == null)
@@ -94,6 +103,11 @@ public class ShoppingListService(AppDbContext context) : IShoppingListService
             OwnerId = list.OwnerId,
             OwnerName = list.Owner.Name,
             OwnerEmail = list.Owner.Email,
+            Participants = ToParticipants(
+                new UserSummary { Id = list.Owner.Id, Name = list.Owner.Name },
+                list.SharedWith
+                    .OrderBy(s => s.Id)
+                    .Select(s => new UserSummary { Id = s.User.Id, Name = s.User.Name })),
             Items = new List<ListItemResponse>()
         };
     }
@@ -119,4 +133,8 @@ public class ShoppingListService(AppDbContext context) : IShoppingListService
         context.SharedLists.Remove(sharedList);
         await context.SaveChangesAsync(ct);
     }
+
+    // The frontend relies on the owner being the first participant.
+    private static IReadOnlyList<UserSummary> ToParticipants(UserSummary owner, IEnumerable<UserSummary> guests)
+        => [owner, .. guests];
 }
