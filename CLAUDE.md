@@ -135,7 +135,8 @@ InMemory does not enforce unique indexes, foreign keys or delete behavior.
 
 ## Deployment
 
-A push to `main` triggers `.github/workflows/deploy-backend.yml`, which builds
-the Docker image, pushes it to AWS ECR and redeploys the ECS service. The
-workflow does not run the tests. `README.md` and the `Dockerfile` comments still
+`.github/workflows/test.yml` runs the tests on every pull request. A push to
+`main` triggers `.github/workflows/deploy-backend.yml`, which runs the same
+tests first and only if they pass builds the Docker image, pushes it to AWS ECR
+and redeploys the ECS service. `README.md` and the `Dockerfile` comments still
 mention Railway.
