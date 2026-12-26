@@ -87,7 +87,7 @@ public static class TestData
     {
         Name = name,
         Email = $"{name.ToLowerInvariant()}@example.com",
-        Password = "not-used",
+        Password = string.Empty,
         RoleId = role.Id,
         Role = role
     };
