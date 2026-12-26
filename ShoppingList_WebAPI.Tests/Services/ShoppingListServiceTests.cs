@@ -52,6 +52,76 @@ public class ShoppingListServiceTests
         Assert.Empty(result);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task GetAllListsAsync_WhenShared_ReturnsOwnerAndGuestsAsParticipants(bool isGuest)
+    {
+        var scenario = await _context.SeedSharedListAsync();
+        var userId = isGuest ? scenario.Guest.Id : scenario.Owner.Id;
+
+        var result = await _service.GetAllListsAsync(userId, CancellationToken.None);
+
+        Assert.Equal(
+            [(scenario.Owner.Id, "Owner"), (scenario.Guest.Id, "Guest")],
+            Assert.Single(result).Participants.Select(p => (p.Id, p.Name)));
+    }
+
+    [Fact]
+    public async Task GetAllListsAsync_WhenNotShared_ReturnsOnlyOwnerAsParticipant()
+    {
+        var scenario = await _context.SeedSharedListAsync();
+        await _context.AddListAsync(scenario.Stranger, "Private");
+
+        var result = await _service.GetAllListsAsync(scenario.Stranger.Id, CancellationToken.None);
+
+        var participant = Assert.Single(Assert.Single(result).Participants);
+        Assert.Equal(scenario.Stranger.Id, participant.Id);
+        Assert.Equal("Stranger", participant.Name);
+    }
+
+    [Fact]
+    public async Task GetAllListsAsync_WhenItemBoughtDaysAgo_StillReturnsIt()
+    {
+        var scenario = await _context.SeedSharedListAsync();
+        await _context.AddItemAsync(scenario.List, scenario.Owner, boughtBy: scenario.Guest);
+        var item = await _context.ListItems.SingleAsync();
+        item.BoughtAt = DateTime.UtcNow.AddDays(-10);
+        await _context.SaveChangesAsync();
+        _context.ChangeTracker.Clear();
+
+        var result = await _service.GetAllListsAsync(scenario.Owner.Id, CancellationToken.None);
+
+        Assert.Equal(item.Id, Assert.Single(Assert.Single(result).Items).Id);
+    }
+
+    [Fact]
+    public async Task CreateListAsync_WhenUserExists_ReturnsOwnerAsParticipant()
+    {
+        var scenario = await _context.SeedSharedListAsync();
+        var request = new CreateShoppingListRequest { Name = "Hardware" };
+
+        var result = await _service.CreateListAsync(scenario.Stranger.Id, request, CancellationToken.None);
+
+        var participant = Assert.Single(result.Participants);
+        Assert.Equal(scenario.Stranger.Id, participant.Id);
+        Assert.Equal("Stranger", participant.Name);
+    }
+
+    [Fact]
+    public async Task UpdateListAsync_WhenOwner_ReturnsParticipants()
+    {
+        var scenario = await _context.SeedSharedListAsync();
+        var request = new UpdateShoppingListRequest { Name = "Weekend" };
+
+        var result = await _service.UpdateListAsync(scenario.Owner.Id, scenario.List.Id, request,
+            CancellationToken.None);
+
+        Assert.Equal(
+            [(scenario.Owner.Id, "Owner"), (scenario.Guest.Id, "Guest")],
+            result.Participants.Select(p => (p.Id, p.Name)));
+    }
+
     [Fact]
     public async Task CreateListAsync_WhenUserExists_StoresListForOwner()
     {
