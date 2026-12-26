@@ -18,7 +18,7 @@ public class UserServiceAuthTests
 
     public UserServiceAuthTests()
     {
-        _service = new UserService(_context, TestConfiguration.Jwt, null!);
+        _service = TestServices.CreateUserService(_context, TestConfiguration.Jwt, null!);
     }
 
     [Fact]

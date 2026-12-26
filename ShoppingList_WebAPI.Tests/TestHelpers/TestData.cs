@@ -40,6 +40,20 @@ public static class TestData
         return placeholder;
     }
 
+    // Requires the "user" role, for example from SeedSharedListAsync.
+    public static async Task<User> AddDemoUserAsync(this AppDbContext context, string name, Guid sessionId,
+        DateTime? expiresAt = null)
+    {
+        var role = await context.Roles.SingleAsync(x => x.Name == "user");
+        var user = CreateUser(name, role);
+        user.DemoSessionId = sessionId;
+        user.DemoExpiresAt = expiresAt ?? DateTime.UtcNow.AddHours(1);
+        context.Users.Add(user);
+        await context.SaveAndForgetAsync();
+
+        return user;
+    }
+
     public static async Task<ShoppingList> AddListAsync(this AppDbContext context, User owner, string name)
     {
         var list = new ShoppingList

@@ -24,7 +24,7 @@ public class UserServiceAdminTests : IAsyncLifetime
         await _context.SaveChangesAsync();
         _context.ChangeTracker.Clear();
 
-        _service = new UserService(_context, TestConfiguration.Jwt, new SystemUserProvider(_context));
+        _service = TestServices.CreateUserService(_context, TestConfiguration.Jwt, new SystemUserProvider(_context));
     }
 
     public Task DisposeAsync() => Task.CompletedTask;

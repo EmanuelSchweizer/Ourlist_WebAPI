@@ -1,7 +1,9 @@
 using ShoppingList_WebAPI.Services;
+using ShoppingList_WebAPI.Services.Demo;
 using ShoppingList_WebAPI.Services.ListItems;
 using ShoppingList_WebAPI.Services.Roles;
 using ShoppingList_WebAPI.Services.SharedLists;
+using ShoppingList_WebAPI.Services.Tokens;
 
 namespace ShoppingList_WebAPI.Extensions;
 
@@ -10,7 +12,11 @@ public static class ApplicationServicesExtensions
     public static IServiceCollection AddApplicationServices(this IServiceCollection services)
     {
         services.AddScoped<ISystemUserProvider, SystemUserProvider>();
+        services.AddScoped<ITokenService, TokenService>();
+        services.AddScoped<IUserRemovalService, UserRemovalService>();
         services.AddScoped<IUserService, UserService>();
+        services.AddScoped<IDemoService, DemoService>();
+        services.AddHostedService<DemoCleanupService>();
         services.AddScoped<IShoppingListService, ShoppingListService>();
         services.AddScoped<IListItemsService, ListItemsService>();
         services.AddScoped<ISharedListService, SharedListService>();

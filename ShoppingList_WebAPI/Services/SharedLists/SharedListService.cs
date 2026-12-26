@@ -37,7 +37,13 @@ public class SharedListService(AppDbContext context) : ISharedListService
         if (!listExist)
             throw new KeyNotFoundException("List not found");
 
-        var sharedUser = await context.Users.FirstOrDefaultAsync(x => x.Email == req.Email, ct);
+        // Demo users and real users must not reach each other, so both have to share the demo session or have none.
+        var ownerDemoSessionId = await context.Users
+            .Where(x => x.Id == ownerId)
+            .Select(x => x.DemoSessionId)
+            .FirstOrDefaultAsync(ct);
+        var sharedUser = await context.Users.FirstOrDefaultAsync(
+            x => x.Email == req.Email && x.DemoSessionId == ownerDemoSessionId, ct);
         if (sharedUser == null)
             throw new KeyNotFoundException("Email not found");
 

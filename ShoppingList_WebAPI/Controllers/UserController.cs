@@ -5,14 +5,23 @@ using ShoppingList_WebAPI.Data;
 using ShoppingList_WebAPI.DTOs.RefreshTokenDTOs;
 using ShoppingList_WebAPI.DTOs.UserDTOs;
 using ShoppingList_WebAPI.Services;
+using ShoppingList_WebAPI.Services.Demo;
 using ShoppingList_WebAPI.Extensions;
 
 namespace ShoppingList_WebAPI.Controllers;
 
 [ApiController]
 [Route("[controller]")]
-public class UserController(IUserService service) : ControllerBase
+public class UserController(IUserService service, IDemoService demoService) : ControllerBase
 {
+    [EnableRateLimiting("demo")]
+    [HttpPost("demo")]
+    public async Task<ActionResult<SignInUserResponse>> CreateDemoUser(CancellationToken ct = default)
+    {
+        var response = await demoService.CreateAsync(ct);
+        return Ok(response);
+    }
+
     [HttpPost("signup")]
     public async Task<ActionResult<UserResponse>> SignUp(SignUpUserRequest request, CancellationToken ct = default)
     {
@@ -68,7 +77,7 @@ public class UserController(IUserService service) : ControllerBase
         return NoContent();
     }
 
-    [EnableRateLimiting(("strict"))]
+    [EnableRateLimiting(RateLimitingExtensions.RefreshPolicy)]
     [HttpPost("refresh")]
     public async Task<ActionResult<RefreshTokenResponse>> Refresh(RefreshTokenRequest request,
         CancellationToken ct = default)
