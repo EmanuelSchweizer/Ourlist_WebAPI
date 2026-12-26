@@ -77,7 +77,7 @@ public class UserController(IUserService service, IDemoService demoService) : Co
         return NoContent();
     }
 
-    [EnableRateLimiting(("strict"))]
+    [EnableRateLimiting(RateLimitingExtensions.RefreshPolicy)]
     [HttpPost("refresh")]
     public async Task<ActionResult<RefreshTokenResponse>> Refresh(RefreshTokenRequest request,
         CancellationToken ct = default)
